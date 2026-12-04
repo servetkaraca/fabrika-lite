@@ -100,7 +100,23 @@ After replacing every template value, run the secret-safe go-live preflight as r
 sudo /bin/bash -euc 'set -a; . /etc/fabrika-lite/app.env; . /etc/fabrika-lite/backup.env; set +a; exec /usr/bin/node /opt/fabrika-lite/current/scripts/production-preflight.js'
 ```
 
-It checks `NODE_ENV`, loopback host/port, a non-placeholder session secret of at least 32 characters, 32-byte distinct MFA/backup keys and (when enabled) a distinct 32+ character metrics bearer token, sender-address syntax, the HTTPS public origin, and that DB/backup paths are separate from the application release and one another. It cannot measure secret entropy or validate the provider credential with Resend. It does not verify file ownership, live DNS/TLS, actual email delivery, mount availability or off-host backup; keep those manual checks below.
+It checks `NODE_ENV`, loopback host/port, a non-placeholder session secret of at least 32 characters, 32-byte distinct MFA/backup keys and (when enabled) a distinct 32+ character metrics bearer token, sender-address syntax, the HTTPS public origin, and that DB/backup paths are separate from the application release and one another. It cannot measure secret entropy or validate the provider credential with Resend.
+
+Before enabling the service, run the Linux filesystem audit as root. It checks protected environment-file ownership/mode without reading their contents; service-user/group separation; the root-owned, immutable active release tree; the SQLite directory/database/WAL/SHM ownership and permissions; and the backup directory/artifact ownership and permissions. It accepts a not-yet-created initial database. Pass only path settings—not environment-file contents—so the check process never receives production secrets:
+
+```bash
+sudo env \
+  APP_ENV_FILE=/etc/fabrika-lite/app.env \
+  BACKUP_ENV_FILE=/etc/fabrika-lite/backup.env \
+  APP_RELEASE_ROOT=/opt/fabrika-lite/current \
+  APP_RELEASES_ROOT=/opt/fabrika-lite/releases \
+  STATE_DIR=/var/lib/fabrika-lite \
+  DB_FILE=/var/lib/fabrika-lite/fabrika-lite.sqlite \
+  BACKUP_DIR=/var/backups/fabrika-lite \
+  /usr/bin/node /opt/fabrika-lite/current/scripts/deployment-filesystem-check.js
+```
+
+It validates POSIX ownership and mode bits, not ACLs, mount placement/options, live DNS/TLS, email delivery, backup cryptographic contents or SQLite integrity. Run it after permissions/ownership changes and while no restore/backup job is mutating the checked paths. Keep the independent operational checks below.
 
 ## 4. Install and check the service and reverse proxy
 
