@@ -828,8 +828,23 @@ app.get('/internal/metrics', (req, res) => {
     '',
   ].join('\n'));
 });
+const registrationAcceptedMessage = 'Eğer e-posta adresi yeni kayıt için uygunsa doğrulama yönergeleri gönderildi.';
+function registrationHourlyLimit() {
+  const configured = Number(process.env.REGISTRATION_HOURLY_LIMIT);
+  return Number.isInteger(configured) && configured > 0 ? configured : 30;
+}
 app.post('/api/register', rateLimitAuth(4, 'registration'), async (req, res, next) => {
   try {
+    // Bot koruması 1: gerçek kullanıcıların görmediği tuzak alan. Doluysa hiçbir şey oluşturmadan
+    // normal kayıt yanıtı döner; bot neyin ters gittiğini öğrenmez.
+    if (cleanText(req.body?.website, 200)) return res.status(202).json({ ok: true, message: registrationAcceptedMessage });
+    // Bot koruması 2: IP değiştiren toplu kayıtlara karşı, son bir saatteki doğrulanmamış firma sayısına genel üst sınır.
+    const recentPending = db.prepare(`SELECT COUNT(*) AS count FROM organizations
+      WHERE status='pending' AND created_at >= datetime('now','-1 hour')`).get().count;
+    if (recentPending >= registrationHourlyLimit()) {
+      res.set('Retry-After', '900');
+      throw new HttpError(429, 'Şu anda çok fazla yeni kayıt isteği var. Lütfen biraz sonra tekrar deneyin.');
+    }
     const organizationName = cleanText(req.body?.organizationName, 160);
     const siteName = cleanText(req.body?.siteName, 150);
     const adminName = cleanText(req.body?.adminName, 150);
@@ -892,7 +907,7 @@ app.post('/api/register', rateLimitAuth(4, 'registration'), async (req, res, nex
     if (production) await sendVerificationEmail(email, adminName, verificationUrl);
     if (req.authRateKey) db.prepare('DELETE FROM auth_rate_limits WHERE rate_key=?').run(req.authRateKey);
     res.status(202).json(production
-      ? { ok: true, message: 'Eğer e-posta adresi yeni kayıt için uygunsa doğrulama yönergeleri gönderildi.' }
+      ? { ok: true, message: registrationAcceptedMessage }
       : { ok: true, email, delivery: 'preview', verificationUrl, message: 'Yerel prototipte e-posta gönderilmedi; doğrulama bağlantısını açın.' });
   } catch (err) { next(err); }
 });

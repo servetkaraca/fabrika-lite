@@ -1450,3 +1450,43 @@ test('multi-user API protects roles, allocates shift minutes, snapshots rates, a
   assert.equal(html.status, 200);
   assert.match(await html.text(), /Fabrika Lite/);
 });
+
+test('registration bot protection: honeypot creates nothing and an hourly pending cap returns 429', async () => {
+  async function register(body) {
+    db.prepare('DELETE FROM auth_rate_limits').run();
+    const response = await fetch(`${base}/api/register`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    return { status: response.status, data: await response.json() };
+  }
+  const payload = (email, extra = {}) => ({
+    organizationName: 'Bot Koruma A.Ş.', siteName: 'Deneme Tesisi', adminName: 'Deneme Yönetici',
+    email, password: 'bot-protection-password', timezone: 'Europe/Istanbul', industryTemplate: 'general',
+    machineCode: 'BOT-01', machineName: 'Bot Makinesi', lineName: '', productCode: 'BOT-P1',
+    productName: 'Bot Ürünü', unit: 'adet', idealCycleSec: 5, ...extra,
+  });
+  const orgCount = () => db.prepare('SELECT COUNT(*) AS c FROM organizations').get().c;
+
+  const before = orgCount();
+  const trapped = await register(payload('honeypot.bot@example.test', { website: 'http://spam.example' }));
+  assert.equal(trapped.status, 202);
+  assert.equal(trapped.data.verificationUrl, undefined);
+  assert.equal(orgCount(), before);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users WHERE email=?').get('honeypot.bot@example.test').c, 0);
+
+  const previousLimit = process.env.REGISTRATION_HOURLY_LIMIT;
+  try {
+    const pending = db.prepare(`SELECT COUNT(*) AS c FROM organizations
+      WHERE status='pending' AND created_at >= datetime('now','-1 hour')`).get().c;
+    process.env.REGISTRATION_HOURLY_LIMIT = String(pending + 1);
+    const allowed = await register(payload('cap.first@example.test'));
+    assert.equal(allowed.status, 202, JSON.stringify(allowed.data));
+    const blocked = await register(payload('cap.second@example.test'));
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.data.error, /çok fazla yeni kayıt/);
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users WHERE email=?').get('cap.second@example.test').c, 0);
+  } finally {
+    if (previousLimit === undefined) delete process.env.REGISTRATION_HOURLY_LIMIT;
+    else process.env.REGISTRATION_HOURLY_LIMIT = previousLimit;
+  }
+});

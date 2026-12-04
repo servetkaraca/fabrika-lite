@@ -338,6 +338,7 @@ function renderRegistration(message = '') {
         <label class="field"><span>Ölçü birimi</span><input class="input" name="unit" maxlength="20" required value="adet" placeholder="adet, kutu…"></label>
         <label class="field"><span>İdeal çevrim (sn/birim)</span><input class="input" name="idealCycleSec" type="number" min="0.1" max="86400" step="0.1" required placeholder="Örn. 4,2"></label>
       </div>
+      <div class="hp-field" aria-hidden="true"><label>Web sitesi<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
       <button class="btn btn-primary btn-wide" type="submit">Kayıt oluştur ve e-postayı doğrula →</button>
       <p class="subtle registration-foot">E-posta doğrulanana kadar firma, kullanıcı ve ilk tanımlar pasif kalır.</p>
       <p class="subtle"><a href="/">Mevcut hesabımla giriş yap</a></p>

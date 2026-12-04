@@ -154,3 +154,6 @@
 @media(max-width:1000px){.records-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.records-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.records-filters .field:first-child{grid-column:1/-1}.record-filter-actions{align-items:flex-start}.record-filter-actions #recordVisibleCount{margin-left:0;width:100%}.record-state-fields{grid-template-columns:1fr}.record-state-actions{align-items:stretch;flex-direction:column}.record-state-actions .btn{width:100%}}
 @media print{.sidebar,.topbar,.mobile-nav,.head-actions,.oee-guide summary,.footer-note,.records-filters,.record-filter-actions{display:none!important}.app-shell{display:block;min-height:0}.content{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid;border-color:#cbd5e1}.oee-guide{display:block}.oee-guide>*{display:block!important}.dash-grid,.detail-grid,.insight-shift-grid{break-inside:avoid}.table-wrap{overflow:visible}.data-table{min-width:0}.data-table th,.data-table td{font-size:9px;padding:5px}}
+
+/* Kayıt formundaki bot tuzağı: kullanıcıya görünmez, ekran okuyucudan gizli. */
+.hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
