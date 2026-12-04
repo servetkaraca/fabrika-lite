@@ -18,7 +18,7 @@ function cloneWithIdentity(stats, uid, gid) {
 }
 
 function makeFixture({ includeDatabase = true } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fabrika-deployment-check-'));
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'fabrika-deployment-check-'));
   const rootUid = typeof process.getuid === 'function' ? process.getuid() : 1000;
   const rootGid = typeof process.getgid === 'function' ? process.getgid() : 1000;
   const accounts = {
