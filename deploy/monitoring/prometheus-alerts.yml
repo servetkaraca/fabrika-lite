@@ -1,0 +1,29 @@
+groups:
+  - name: fabrika-lite
+    rules:
+      - alert: FabrikaLiteHealthCheckFailed
+        expr: probe_success{job="fabrika-lite-health"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Fabrika Lite health endpoint is failing
+          description: Check the web process, TLS proxy, host disk and database readiness.
+
+      - alert: FabrikaLiteHighServerErrorRate
+        expr: increase(fabrika_http_5xx_total[5m]) >= 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Fabrika Lite is returning server errors
+          description: Use X-Request-ID to correlate redacted structured logs; do not include tokens or request bodies in logs.
+
+      - alert: FabrikaLiteBackupTimerNotActive
+        expr: node_systemd_unit_state{name="fabrika-lite-backup.timer",state="active"} == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: Daily encrypted backup timer is not active
+          description: Verify systemd timer state, encryption-key availability, writable backup storage and the last oneshot service result.

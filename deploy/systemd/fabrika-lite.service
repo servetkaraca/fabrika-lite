@@ -1,0 +1,44 @@
+[Unit]
+Description=Fabrika Lite application service (single-process SQLite pilot)
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/var/lib/fabrika-lite
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=fabrika-lite
+Group=fabrika-lite-data
+WorkingDirectory=/opt/fabrika-lite/current
+EnvironmentFile=/etc/fabrika-lite/app.env
+StateDirectory=fabrika-lite
+StateDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+ReadWritePaths=/var/lib/fabrika-lite
+ExecStart=/usr/bin/node /opt/fabrika-lite/current/server.js
+Restart=on-failure
+RestartSec=3s
+KillSignal=SIGTERM
+TimeoutStopSec=30s
+
+[Install]
+WantedBy=multi-user.target

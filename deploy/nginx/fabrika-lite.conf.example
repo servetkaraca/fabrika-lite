@@ -1,0 +1,43 @@
+# Replace the host and certificate paths before enabling this file.
+# The application must use HOST=127.0.0.1 and remain firewalled from public access.
+server {
+    listen 80;
+    server_name fabrika.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name fabrika.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/fabrika.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/fabrika.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    client_max_body_size 20m;
+    client_header_timeout 10s;
+    client_body_timeout 30s;
+    send_timeout 30s;
+
+    # Keep metrics off the public vhost. For remote scraping, add a separate
+    # management-only listener with a source-IP allowlist and bearer auth.
+    location = /internal/metrics {
+        return 404;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 180s;
+        proxy_read_timeout 180s;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # Overwrite, do not append an untrusted client-supplied X-Forwarded-For.
+        # The app trusts exactly this single Nginx proxy hop.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Connection "";
+    }
+}

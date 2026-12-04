@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted Fabrika Lite database backup
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=20m
+Persistent=true
+Unit=fabrika-lite-backup.service
+
+[Install]
+WantedBy=timers.target

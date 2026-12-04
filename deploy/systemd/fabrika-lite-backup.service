@@ -1,0 +1,32 @@
+[Unit]
+Description=Create an encrypted full Fabrika Lite SQLite backup
+RequiresMountsFor=/var/lib/fabrika-lite /var/backups/fabrika-lite
+
+[Service]
+Type=oneshot
+User=fabrika-lite-backup
+Group=fabrika-lite-backup
+SupplementaryGroups=fabrika-lite-data
+WorkingDirectory=/opt/fabrika-lite/current
+EnvironmentFile=/etc/fabrika-lite/backup.env
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+ReadWritePaths=/var/backups/fabrika-lite
+TimeoutStartSec=30min
+ExecStart=/usr/bin/node /opt/fabrika-lite/current/scripts/full-backup.js create
