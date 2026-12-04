@@ -1,4 +1,69 @@
-# Fabrika Lite — web MVP prototipi
+# Fabrika Lite — Üretim ve OEE Takip Uygulaması
+
+Küçük ve orta ölçekli üreticiler için **vardiya, duruş ve fire kayıtlarını** tek yerde toplayan ve bunları **OEE (Toplam Ekipman Etkinliği)** panosunda raporlayan çok kullanıcılı bir web uygulaması.
+
+> Bu proje, bir endüstri mühendisi olarak sahada gördüğüm bir ihtiyaçtan doğdu: Birçok KOBİ'de üretim verisi kâğıt formlarda ya da dağınık Excel dosyalarında tutuluyor; OEE ve kayıp analizi ya hiç yapılmıyor ya da elle, gecikmeli hazırlanıyor. Fabrika Lite bu veriyi vardiya sonunda birkaç dakikada girilebilir, anında analiz edilebilir hale getirmeyi amaçlıyor.
+
+![Üretim panosu](docs/screenshots/pano.png)
+
+## Ne yapıyor?
+
+- **Vardiya girişi:** Operatör veya vardiya sorumlusu makine, vardiya ve ürün bazında planlı süre, üretim adedi, fire ve duruşları girer. Aynı vardiyada birden fazla ürün çalıştırılabilir; uygulama vardiya kapasitesini aşan girişi engeller ve OEE'yi kaydetmeden önce canlı gösterir.
+- **OEE panosu:** Kullanılabilirlik × Performans × Kalite; makine bazında OEE ve tesis hedefi, günlük OEE eğilimi, planlı sürenin kayıplara dağılımı, en çok zaman kaybettiren duruşlar ve vardiya karşılaştırması.
+- **Onay akışı:** Vardiya sorumlusu kayıtları inceler, düzeltir ve onaylar; her değişiklik denetim kaydına (audit log) yazılır.
+- **Roller:** Yönetici, vardiya sorumlusu, operatör ve görüntüleyici; her kullanıcı yalnızca yetkili olduğu firma, tesis ve makineleri görür.
+- **Tanımlar:** Makine, ürün, vardiya ve duruş nedenleri; ürün ve makine bazında ideal çevrim süresi. Hız değişse bile geçmiş kayıtların OEE'si korunur.
+- **Veri aktarımı:** Excel uyumlu CSV dışa/içe aktarma, firma yedeği ve geri yükleme.
+- **Mobil uyumlu:** Sahada telefondan kullanılabilir.
+
+| Vardiya girişi | Kayıtlar | Telefon görünümü |
+|---|---|---|
+| ![Vardiya girişi](docs/screenshots/vardiya-girisi.png) | ![Kayıtlar](docs/screenshots/kayitlar.png) | ![Mobil](docs/screenshots/mobil.png) |
+
+## OEE nasıl hesaplanıyor?
+
+| Bileşen | Formül |
+|---|---|
+| Kullanılabilirlik | (Planlı süre − Duruş) / Planlı süre |
+| Performans | (Toplam adet × İdeal çevrim süresi) / Net çalışma süresi |
+| Kalite | (Toplam adet − Fire) / Toplam adet |
+| **OEE** | Kullanılabilirlik × Performans × Kalite = İyi ürünün ideal süresi / Planlı süre |
+
+Birden fazla ürün içeren vardiyalarda değerler ürünlerin ideal çevrim süreleriyle ağırlıklandırılır. Hesaplama ve doğrulama kuralları (kapasite, %110 hız toleransı vb.) sunucu tarafında uygulanır ve otomatik testlerle kontrol edilir.
+
+## Nasıl geliştirildi?
+
+Proje **yapay zekâ destekli yazılım geliştirme** yaklaşımıyla hazırlandı:
+
+- **Benim rolüm:** Problemi ve kullanıcıları (operatör, vardiya sorumlusu, yönetici) tanımlamak; OEE, vardiya kapasitesi, ideal hız ve onay akışı gibi iş kurallarını üretim sahası deneyimime göre belirlemek; ekranları ve önceliklendirmeyi (MVP kapsamı, pilot planı) yönetmek; çıktıları test ederek yön vermek.
+- **Yapay zekânın rolü:** Kodlama, test yazımı, hata ayıklama ve kod incelemesinde [Claude Code](https://claude.com/claude-code) kullanıldı.
+- İlk sürüm tek dosyalık bir HTML prototipti; geri bildirimlerle çok kullanıcılı, test edilmiş bir web uygulamasına dönüştürüldü. Ürün planı [`docs/`](docs/) klasöründe ve git geçmişinde izlenebilir.
+
+## Teknolojiler
+
+Node.js 22 · Express · SQLite (better-sqlite3) · bağımlılıksız HTML/CSS/JavaScript arayüz · Node test runner + jsdom ile 25 otomatik test · GitHub Actions CI
+
+## Çalıştırma
+
+```bash
+nvm use        # Node 22
+npm ci
+npm start      # http://localhost:3000
+```
+
+Demo hesapları (parola `demo123`): `admin@demo.local` (yönetici), `vardiya@demo.local` (vardiya sorumlusu), `operator@demo.local` (operatör), `rapor@demo.local` (görüntüleyici). Boş veritabanında son 30 güne ait **kurgusal** örnek üretim verisi otomatik oluşturulur.
+
+```bash
+npm test
+```
+
+## Durum
+
+Çalışan bir **prototip / portfolyo projesidir**; canlı bir fabrikada kullanılmamıştır ve herkese açık bir sunucuda yayında değildir. Gerçek kullanım öncesinde yapılması gerekenler [`docs/release-audit.md`](docs/release-audit.md) dosyasında listelenmiştir.
+
+---
+
+# Teknik ayrıntılar
 
 Çok kullanıcılı üretim/OEE takibi için ilk çalıştırılabilir web prototipi. Tek HTML prototipinden ayrıdır; eski dosya değiştirilmemiştir.
 
