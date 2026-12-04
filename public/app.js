@@ -19,6 +19,8 @@ const NAV = [
 ];
 let toastTimer;
 
+const industryNames = { general: 'Genel üretim', mixed_discrete: 'Ayrık üretim (karma)', plastics: 'Plastik', packaging: 'Ambalaj', cnc_metal: 'CNC / metal işleme' };
+function industryLabel(key) { return industryNames[key] || key || 'Genel üretim'; }
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }
@@ -852,7 +854,7 @@ function dashboardMarkup() {
   const hasAnyRecords = state.records.length > 0;
   const canEnter = hasRole('operator');
   return `
-    <div class="page-head"><div><h1>Üretim panosu</h1><p>${esc(state.me.siteName)} · ${total.n} ürün bölümü · hedef OEE ${pct(target)} · ${esc(state.me.industryTemplate || 'Genel üretim')}</p></div>
+    <div class="page-head"><div><h1>Üretim panosu</h1><p>${esc(state.me.siteName)} · ${total.n} ürün bölümü · hedef OEE ${pct(target)} · ${esc(industryLabel(state.me.industryTemplate))}</p></div>
       <div class="head-actions"><select class="select" id="machineFilter"><option value="all">Tüm makineler</option>${machineOptions}</select><select class="select" id="periodSelect">${periodOptions}</select><button class="btn btn-quiet" id="printReport" type="button">⎙ Raporu yazdır</button>${canEnter ? '<button class="btn btn-primary" data-page="entry">＋ Vardiya girişi</button>' : ''}</div>
     </div>
     ${noRecords ? `<div class="card empty" style="margin-bottom:16px"><b>${hasAnyRecords ? 'Bu filtrede kayıt yok' : 'Henüz vardiya kaydı yok'}</b>${hasAnyRecords ? 'Seçili dönem veya makine için üretim kaydı bulunamadı. Dönem filtresini ya da makine seçimini değiştirin.' : (canEnter ? 'Bir makine ve vardiya seçip ürün bölümlerinizi girin. İlk kayıtla birlikte pano dolmaya başlar.<div style="margin-top:14px"><button class="btn btn-primary" data-page="entry">İlk kaydı gir</button></div>' : 'Henüz üretim kaydı girilmemiş.')}</div>` : ''}
@@ -1451,8 +1453,7 @@ async function commitCsvImport() {
 
 function siteManagementMarkup(editable) {
   if (!editable) return '';
-  const industryNames = { general: 'Genel üretim', mixed_discrete: 'Ayrık üretim', plastics: 'Plastik', packaging: 'Ambalaj', cnc_metal: 'CNC / metal işleme' };
-  const rows = state.sites.map(site => `<tr><td><b>${esc(site.name)}</b>${site.id === state.me.siteId ? '<div class="subtle">Şu anki tesis</div>' : ''}</td><td>${esc(industryNames[site.industryTemplate] || site.industryTemplate)}</td><td class="num">${num(site.machineCount)}</td><td class="num">${num(site.userCount)}</td><td>${site.active ? '<span class="badge good">Etkin</span>' : '<span class="badge neutral">Pasif</span>'}</td></tr>`).join('');
+  const rows = state.sites.map(site => `<tr><td><b>${esc(site.name)}</b>${site.id === state.me.siteId ? '<div class="subtle">Şu anki tesis</div>' : ''}</td><td>${esc(industryLabel(site.industryTemplate))}</td><td class="num">${num(site.machineCount)}</td><td class="num">${num(site.userCount)}</td><td>${site.active ? '<span class="badge good">Etkin</span>' : '<span class="badge neutral">Pasif</span>'}</td></tr>`).join('');
   return `<section class="card span-2 site-admin-card"><div class="user-admin-head"><div><h2 class="section-title">Firma tesisleri</h2><p class="subtle">Yeni tesis, başlangıç makinesi, üç vardiya ve standart duruş nedenleriyle oluşturulur.</p></div><span class="badge">${state.sites.length} tesis</span></div>
     <div class="table-wrap"><table class="data-table"><thead><tr><th>Tesis</th><th>Profil</th><th class="num">Makine</th><th class="num">Kullanıcı</th><th>Durum</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Tesis bulunamadı.</td></tr>'}</tbody></table></div>
     <form id="siteForm" class="site-form"><h3>Firma için tesis ekle</h3><div class="site-form-grid">
@@ -1955,7 +1956,7 @@ function settingsMarkup() {
     <div class="grid settings-grid">
       <section class="card"><h2 class="section-title">Firma profili</h2><p class="subtle">Firma adı bu firmaya bağlı tüm tesislerde ve yedeklerde ortak kullanılır.</p>
         <form id="organizationNameForm" class="oee-target-form"><label class="field"><span>Firma adı</span><input class="input" name="name" type="text" minlength="2" maxlength="160" value="${esc(state.me.organizationName)}" required ${editable ? '' : 'disabled'}></label>${editable ? '<button class="btn btn-primary" type="submit">Firma adını kaydet</button>' : '<span class="badge neutral">Salt okunur</span>'}</form>
-        <div class="settings-meta" style="margin-top:13px"><span class="badge">${esc(state.me.siteName)}</span><span class="badge">${esc(state.me.industryTemplate || 'Genel üretim')}</span></div>
+        <div class="settings-meta" style="margin-top:13px"><span class="badge">${esc(state.me.siteName)}</span><span class="badge">${esc(industryLabel(state.me.industryTemplate))}</span></div>
         <div class="inline-note"><span class="status-dot"></span><span>Ortak ürün modeli adet, kutu gibi birimlerle çalışır. İdeal hız ürün varsayılanından veya makine–ürün özel ayarından gelir.</span></div></section>
       <section class="card"><h2 class="section-title">OEE hedefi</h2><p class="subtle">Bu tesisin hedefi panoda karşılaştırma çizgisi, renkler ve iyileştirme notları için kullanılır; gerçek OEE hesabını değiştirmez.</p>
         <form id="oeeTargetForm" class="oee-target-form"><label class="field"><span>Tesis hedefi (%)</span><div class="oee-target-input"><input class="input" name="oeeTarget" type="number" min="1" max="100" step="0.1" value="${(currentOeeTarget() * 100).toFixed(1)}" ${editable ? '' : 'disabled'}><span>%</span></div></label>${editable ? '<button class="btn btn-primary" type="submit">Hedefi kaydet</button>' : '<span class="badge neutral">Salt okunur</span>'}</form>

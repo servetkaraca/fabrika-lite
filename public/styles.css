@@ -88,6 +88,8 @@
 .loss-legend small{grid-column:2/-1;font-size:9px;color:var(--muted)}
 .oee-trend-svg{display:block;width:100%;height:auto;margin:2px 0 8px}
 .target-marker{position:absolute;z-index:2;top:-4px;bottom:-4px;width:2px;background:#24354d;transform:translateX(-50%);opacity:.8}
+/* Hedef çizgisi grafik satırına göre konumlansın ve satırın biraz üstüne/altına taşabilsin. */
+.track-line{position:relative;overflow:visible}
 .legend-target{display:inline-block;width:2px;height:10px;margin:0 7px 0 3px;background:#24354d;vertical-align:-1px}
 .reason-share{margin:12px 0 0}
 .dashboard-insights{display:grid;gap:8px}
